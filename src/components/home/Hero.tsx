@@ -3,6 +3,8 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { HeroVideos } from "@/components/home/HeroVideos";
 import { showGrandOpeningBanner } from "@/lib/grand-opening";
 
+const OPENING_LABEL = "Grand opening · December 1, 2026";
+
 export function Hero() {
   const teaseOpening = showGrandOpeningBanner();
 
@@ -18,29 +20,31 @@ export function Hero() {
         aria-hidden
       />
 
-      {teaseOpening ? (
-        <div
-          className="opening-marquee absolute inset-x-0 top-1/2 z-20 -translate-y-1/2"
-          role="status"
-          aria-label="Grande ouverture le 1er décembre 2026"
-        >
-          <div className="opening-marquee__fade" aria-hidden />
-          <div className="opening-marquee__track">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="opening-marquee__group" aria-hidden={copy === 1}>
-                {Array.from({ length: 4 }, (_, i) => (
-                  <span key={`${copy}-${i}`} className="opening-marquee__item">
-                    Grande ouverture · 1er décembre 2026
-                    <span className="opening-marquee__dot" aria-hidden>
-                      ◆
-                    </span>
+      <div
+        className="opening-marquee absolute inset-x-0 top-1/2 z-20 -translate-y-1/2"
+        role="status"
+        aria-label={OPENING_LABEL}
+      >
+        <div className="opening-marquee__fade" aria-hidden />
+        <div className="opening-marquee__track">
+          {[0, 1].map((copy) => (
+            <div
+              key={copy}
+              className="opening-marquee__group"
+              aria-hidden={copy === 1}
+            >
+              {Array.from({ length: 4 }, (_, i) => (
+                <span key={`${copy}-${i}`} className="opening-marquee__item">
+                  {OPENING_LABEL}
+                  <span className="opening-marquee__dot" aria-hidden>
+                    ◆
                   </span>
-                ))}
-              </div>
-            ))}
-          </div>
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
-      ) : null}
+      </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-12 pt-28 sm:px-6 sm:pb-16 sm:pt-36 md:px-10 md:pb-24">
         <BrandLogo as="h1" size="hero" className="animate-rise" fire />
