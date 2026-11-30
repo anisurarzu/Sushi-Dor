@@ -3,7 +3,12 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { HeroVideos } from "@/components/home/HeroVideos";
 import { showGrandOpeningBanner } from "@/lib/grand-opening";
 
-const OPENING_LABEL = "Grand opening · December 1, 2026";
+const OPENING_LABEL = "Grand opening";
+const OPENING_ITEMS = [
+  "Grand opening",
+  "Ouverture très prochainement",
+  "Également cuisine thaï",
+];
 
 export function Hero() {
   const teaseOpening = showGrandOpeningBanner();
@@ -33,14 +38,19 @@ export function Hero() {
               className="opening-marquee__group"
               aria-hidden={copy === 1}
             >
-              {Array.from({ length: 4 }, (_, i) => (
-                <span key={`${copy}-${i}`} className="opening-marquee__item">
-                  {OPENING_LABEL}
-                  <span className="opening-marquee__dot" aria-hidden>
-                    ◆
+              {Array.from({ length: 2 }, (_, round) =>
+                OPENING_ITEMS.map((label, i) => (
+                  <span
+                    key={`${copy}-${round}-${i}`}
+                    className="opening-marquee__item"
+                  >
+                    {label}
+                    <span className="opening-marquee__dot" aria-hidden>
+                      ◆
+                    </span>
                   </span>
-                </span>
-              ))}
+                )),
+              )}
             </div>
           ))}
         </div>
@@ -50,7 +60,7 @@ export function Hero() {
         <BrandLogo as="h1" size="hero" className="animate-rise" fire />
         <p className="animate-rise-delay-2 mt-5 max-w-2xl text-[0.95rem] leading-relaxed text-champagne/90 sm:mt-7 sm:text-lg md:text-xl md:leading-relaxed">
           {teaseOpening
-            ? "Nous ouvrons nos portes le 1er décembre — cuisine japonaise, fraîcheur et précision à Annemasse."
+            ? "Nous ouvrons bientôt nos portes — cuisine japonaise, fraîcheur et précision à Annemasse."
             : "Cuisine japonaise — fraîcheur, précision et excellence à chaque bouchée."}
         </p>
         <div className="animate-rise-delay-2 mt-7 flex w-full max-w-md flex-col gap-2.5 sm:mt-10 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-4">
