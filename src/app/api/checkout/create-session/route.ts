@@ -3,6 +3,10 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateCart } from "@/lib/cart";
 import { recalculateLine } from "@/lib/catalog";
+import {
+  isRestaurantOpen,
+  orderingClosedMessage,
+} from "@/lib/grand-opening";
 import { PricingError } from "@/lib/pricing";
 import { nextOrderNumber } from "@/lib/order-number";
 import { checkoutSchema } from "@/lib/validators";
@@ -11,6 +15,13 @@ import { requireCustomerApi } from "@/lib/customer-auth";
 
 export async function POST(req: Request) {
   try {
+    if (!isRestaurantOpen()) {
+      return NextResponse.json(
+        { error: orderingClosedMessage(), code: "ORDERING_CLOSED" },
+        { status: 403 },
+      );
+    }
+
     const customer = await requireCustomerApi();
     if (!customer) {
       return NextResponse.json(

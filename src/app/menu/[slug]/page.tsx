@@ -10,6 +10,10 @@ import {
   mapCategoryAddonProduct,
   type CategoryAddonOffer,
 } from "@/lib/category-addons";
+import {
+  isRestaurantOpen,
+  orderingClosedMessage,
+} from "@/lib/grand-opening";
 import { formatEuro } from "@/lib/pricing";
 import { dbAvailable, prisma } from "@/lib/prisma";
 import type { HomeProduct } from "@/lib/home-catalog";
@@ -207,7 +211,8 @@ export default async function MenuSlugPage({ params, searchParams }: Props) {
   let initialAddonIds: string[] = [];
   let initialQuantity = 1;
   let mode: "add" | "edit" = "add";
-  let orderingEnabled = false;
+  let productAvailable = false;
+  const restaurantOpen = isRestaurantOpen();
 
   if (await dbAvailable()) {
     try {
@@ -232,7 +237,7 @@ export default async function MenuSlugPage({ params, searchParams }: Props) {
       });
 
       if (product?.isAvailable) {
-        orderingEnabled = true;
+        productAvailable = true;
         const categoryAddons = product.category.categoryAddons
           .map(mapCategoryAddonProduct)
           .filter(Boolean) as CategoryAddonOffer[];
@@ -343,7 +348,7 @@ export default async function MenuSlugPage({ params, searchParams }: Props) {
             ) : null}
 
             <div className="mt-8">
-              {orderingEnabled ? (
+              {productAvailable && restaurantOpen ? (
                 <ProductConfigurator
                   product={detail}
                   initialAddonIds={initialAddonIds}
@@ -353,8 +358,9 @@ export default async function MenuSlugPage({ params, searchParams }: Props) {
                 />
               ) : (
                 <div className="border border-[color:var(--line)] bg-ink-soft p-4 text-sm text-[#c4bbaa]">
-                  La commande en ligne sera disponible dès que la base de données
-                  production (PostgreSQL) sera connectée sur Vercel.
+                  {!restaurantOpen
+                    ? orderingClosedMessage()
+                    : "La commande en ligne sera disponible dès que la base de données production (PostgreSQL) sera connectée sur Vercel."}
                   <Link href="/menu" className="btn-ghost mt-4 inline-flex">
                     Retour à la carte
                   </Link>

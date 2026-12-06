@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { OrderTypeToggle } from "@/components/cart/OrderTypeToggle";
+import {
+  isRestaurantOpen,
+  orderingClosedMessage,
+} from "@/lib/grand-opening";
 import { formatEuro } from "@/lib/pricing";
 
 export function CartPageClient() {
   const { cart, loading, updateQty, removeItem, setOrderType } = useCart();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const orderingOpen = isRestaurantOpen();
 
   async function changeQty(cartItemId: string, quantity: number) {
     if (busyId) return;
@@ -201,9 +206,15 @@ export function CartPageClient() {
           </div>
         </dl>
 
-        <Link href="/checkout" className="btn-gold mt-6 w-full">
-          Passer la commande
-        </Link>
+        {orderingOpen ? (
+          <Link href="/checkout" className="btn-gold mt-6 w-full">
+            Passer la commande
+          </Link>
+        ) : (
+          <p className="mt-6 border border-[color:var(--line)] bg-ink px-3 py-3 text-sm text-[#c4bbaa]">
+            {orderingClosedMessage()}
+          </p>
+        )}
         <Link
           href="/menu"
           className="mt-3 block text-center text-[0.68rem] uppercase tracking-[0.14em] text-mist hover:text-champagne"

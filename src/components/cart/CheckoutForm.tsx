@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 import { nanoid } from "nanoid";
 import { useCart } from "@/components/cart/CartProvider";
 import { OrderTypeToggle } from "@/components/cart/OrderTypeToggle";
+import {
+  isRestaurantOpen,
+  orderingClosedMessage,
+} from "@/lib/grand-opening";
 import { formatEuro } from "@/lib/pricing";
 
 const fieldClass =
@@ -20,8 +24,19 @@ export function CheckoutForm() {
   const [orderType, setLocalOrderType] = useState<"TAKEAWAY" | "DELIVERY">(
     "TAKEAWAY",
   );
+  const orderingOpen = isRestaurantOpen();
 
   if (loading) return <p className="text-mist">Chargement…</p>;
+  if (!orderingOpen) {
+    return (
+      <div>
+        <p className="text-[#c4bbaa]">{orderingClosedMessage()}</p>
+        <Link href="/menu" className="btn-gold mt-6 inline-flex">
+          Voir la carte
+        </Link>
+      </div>
+    );
+  }
   if (!cart || cart.items.length === 0) {
     return (
       <div>

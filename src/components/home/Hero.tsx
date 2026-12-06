@@ -3,9 +3,9 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { HeroVideos } from "@/components/home/HeroVideos";
 import { showGrandOpeningBanner } from "@/lib/grand-opening";
 
-const OPENING_LABEL = "Grand opening";
+const OPENING_LABEL = "Grand opening · 8 décembre 2026";
 const OPENING_ITEMS = [
-  "Grand opening",
+  "Grand opening · 8 décembre 2026",
   "Ouverture très prochainement",
   "Également cuisine thaï",
 ];
@@ -60,7 +60,7 @@ export function Hero() {
         <BrandLogo as="h1" size="hero" className="animate-rise" fire />
         <p className="animate-rise-delay-2 mt-5 max-w-2xl text-[0.95rem] leading-relaxed text-champagne/90 sm:mt-7 sm:text-lg md:text-xl md:leading-relaxed">
           {teaseOpening
-            ? "Nous ouvrons bientôt nos portes — cuisine japonaise, fraîcheur et précision à Annemasse."
+            ? "Nous ouvrons nos portes le 8 décembre — cuisine japonaise, fraîcheur et précision à Annemasse."
             : "Cuisine japonaise — fraîcheur, précision et excellence à chaque bouchée."}
         </p>
         <div className="animate-rise-delay-2 mt-7 flex w-full max-w-md flex-col gap-2.5 sm:mt-10 sm:max-w-none sm:flex-row sm:flex-wrap sm:gap-4">

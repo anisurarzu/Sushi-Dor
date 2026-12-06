@@ -2,12 +2,23 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateCart, cartInclude } from "@/lib/cart";
 import { recalculateLine } from "@/lib/catalog";
+import {
+  isRestaurantOpen,
+  orderingClosedMessage,
+} from "@/lib/grand-opening";
 import { PricingError } from "@/lib/pricing";
 import { addToCartSchema } from "@/lib/validators";
 import { serializeCart } from "@/lib/cart-serialize";
 
 export async function POST(req: Request) {
   try {
+    if (!isRestaurantOpen()) {
+      return NextResponse.json(
+        { error: orderingClosedMessage(), code: "ORDERING_CLOSED" },
+        { status: 403 },
+      );
+    }
+
     const body = addToCartSchema.parse(await req.json());
     const [rawPriced, cart] = await Promise.all([
       recalculateLine(body.productId, body.addonIds, body.quantity),
