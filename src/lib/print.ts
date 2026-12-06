@@ -342,7 +342,13 @@ export async function enqueuePrintForOrder(
     where: { id: orderId },
     include: orderPrintInclude,
   });
-  if (!order || order.paymentStatus !== "PAID") return null;
+  if (!order) return null;
+  const kitchenReady =
+    order.paymentStatus === "PAID" ||
+    ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(
+      order.status,
+    );
+  if (!kitchenReady) return null;
 
   const eposXml = buildEposXml(order);
   const escposBase64 = buildEscPosBase64(order);

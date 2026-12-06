@@ -18,7 +18,7 @@ export async function POST(_req: Request, ctx: Ctx) {
   const job = await enqueuePrintForOrder(id, { force: true });
   if (!job) {
     return NextResponse.json(
-      { error: "Commande introuvable ou non payée" },
+      { error: "Commande introuvable ou non prête à imprimer" },
       { status: 400 },
     );
   }

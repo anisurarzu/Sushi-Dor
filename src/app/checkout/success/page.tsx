@@ -40,14 +40,29 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
   }
 
   const paid = order?.paymentStatus === "PAID";
+  const payOnSite =
+    Boolean(order) &&
+    !paid &&
+    ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(
+      order?.status ?? "",
+    );
+  const confirmed =
+    paid ||
+    payOnSite ||
+    ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(
+      order?.status ?? "",
+    );
   const eta = order?.restaurant?.prepTimeMinutes ?? 30;
 
   const steps = [
     { label: "Commande reçue", done: Boolean(order) },
-    { label: "Paiement confirmé", done: paid },
+    {
+      label: payOnSite ? "Paiement sur place" : "Paiement confirmé",
+      done: paid || payOnSite,
+    },
     {
       label: "Confirmée",
-      done: paid && ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(order?.status ?? ""),
+      done: confirmed,
     },
     {
       label: "En préparation",
@@ -106,7 +121,9 @@ export default async function CheckoutSuccessPage({ searchParams }: Props) {
                 <>
                   {paid
                     ? "Votre paiement a été confirmé."
-                    : "Votre paiement est en cours de confirmation Stripe."}{" "}
+                    : payOnSite
+                      ? "Commande confirmée — règlement sur place."
+                      : "Votre paiement est en cours de confirmation Stripe."}{" "}
                   Commande{" "}
                   <span className="text-champagne">#{order.orderNumber}</span>
                 </>

@@ -7,6 +7,8 @@ import {
   isRestaurantOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
+import { STRIPE_PAYMENTS_ENABLED } from "@/lib/payments";
+import { enqueuePrintForOrder } from "@/lib/print";
 import { PricingError } from "@/lib/pricing";
 import { nextOrderNumber } from "@/lib/order-number";
 import { checkoutSchema } from "@/lib/validators";
@@ -56,11 +58,26 @@ export async function POST(req: Request) {
       );
     }
 
-    // Idempotency: return existing pending Stripe session
+    // Idempotency: return existing confirmed / pending Stripe session
     let existing = await prisma.order.findUnique({
       where: { idempotencyKey: body.idempotencyKey },
     });
-    if (existing?.stripeSessionId) {
+    if (existing && !STRIPE_PAYMENTS_ENABLED) {
+      if (
+        existing.paymentStatus === "PAID" ||
+        existing.status === "CONFIRMED" ||
+        existing.status === "PREPARING" ||
+        existing.status === "READY"
+      ) {
+        return NextResponse.json({
+          orderId: existing.id,
+          orderNumber: existing.orderNumber,
+          checkoutUrl: `${appUrl()}/checkout/success?order=${existing.id}`,
+          payOnSite: true,
+        });
+      }
+    }
+    if (existing?.stripeSessionId && STRIPE_PAYMENTS_ENABLED) {
       try {
         const stripe = getStripe();
         const session = await stripe.checkout.sessions.retrieve(
@@ -174,6 +191,137 @@ export async function POST(req: Request) {
       );
     }
 
+    const payOnSite = !STRIPE_PAYMENTS_ENABLED;
+    const orderStatus = payOnSite ? "CONFIRMED" : "PENDING_PAYMENT";
+    const paymentStatus = payOnSite ? "UNPAID" : "PENDING";
+    const paymentProvider = payOnSite ? "pay_on_site" : "stripe";
+
+    const customerFields = {
+      userId: customer.id,
+      type: body.orderType,
+      productsSubtotalCents,
+      addonsSubtotalCents,
+      subtotalCents,
+      deliveryFeeCents,
+      discountCents,
+      totalCents,
+      customerEmail: customer.email || body.email,
+      customerPhone: body.phone || customer.phone || "",
+      customerFirstName: customer.firstName || body.firstName,
+      customerLastName: customer.lastName || body.lastName,
+      deliveryStreet: body.deliveryStreet,
+      deliveryComplement: body.deliveryComplement,
+      deliveryPostalCode: body.deliveryPostalCode,
+      deliveryCity: body.deliveryCity,
+      deliveryNotes: body.deliveryNotes,
+      notes: body.notes,
+      status: orderStatus as "CONFIRMED" | "PENDING_PAYMENT",
+      paymentStatus: paymentStatus as "UNPAID" | "PENDING",
+    };
+
+    const canReuseExisting =
+      existing &&
+      existing.paymentStatus !== "PAID" &&
+      !(payOnSite && existing.status === "CONFIRMED");
+
+    const order = canReuseExisting
+      ? await prisma.order.update({
+          where: { id: existing.id },
+          data: customerFields,
+        })
+      : await prisma.order.create({
+          data: {
+            orderNumber: await nextOrderNumber(),
+            idempotencyKey: body.idempotencyKey,
+            restaurantId: cart.restaurantId,
+            ...customerFields,
+            items: {
+              create: pricedLines.map((line) => ({
+                productId: line.productId,
+                productNameSnapshot: line.productNameFr,
+                basePriceSnapshot: line.basePriceCents,
+                unitPriceSnapshot: line.unitPriceCents,
+                quantity: line.quantity,
+                lineTotalCents: line.lineTotalCents,
+                addons: {
+                  create: line.addons.map((a) => ({
+                    addonId: a.addonId,
+                    addonNameSnapshot: a.nameFr,
+                    priceSnapshot: a.priceCents,
+                    quantity: line.quantity,
+                    lineTotalCents: a.priceCents * line.quantity,
+                  })),
+                },
+              })),
+            },
+            payments: {
+              create: {
+                provider: paymentProvider,
+                status: paymentStatus,
+                amountCents: totalCents,
+                currency: "EUR",
+              },
+            },
+          },
+        });
+
+    // If updating existing pending order, refresh line items
+    if (canReuseExisting) {
+      await prisma.orderItemAddon.deleteMany({
+        where: { orderItem: { orderId: order.id } },
+      });
+      await prisma.orderItem.deleteMany({ where: { orderId: order.id } });
+      for (const line of pricedLines) {
+        await prisma.orderItem.create({
+          data: {
+            orderId: order.id,
+            productId: line.productId,
+            productNameSnapshot: line.productNameFr,
+            basePriceSnapshot: line.basePriceCents,
+            unitPriceSnapshot: line.unitPriceCents,
+            quantity: line.quantity,
+            lineTotalCents: line.lineTotalCents,
+            addons: {
+              create: line.addons.map((a) => ({
+                addonId: a.addonId,
+                addonNameSnapshot: a.nameFr,
+                priceSnapshot: a.priceCents,
+                quantity: line.quantity,
+                lineTotalCents: a.priceCents * line.quantity,
+              })),
+            },
+          },
+        });
+      }
+      await prisma.payment.updateMany({
+        where: { orderId: order.id },
+        data: {
+          amountCents: totalCents,
+          status: paymentStatus,
+          provider: paymentProvider,
+        },
+      });
+    }
+
+    if (payOnSite) {
+      await prisma.cartItemAddon.deleteMany({
+        where: { cartItem: { cartId: cart.id } },
+      });
+      await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
+
+      void enqueuePrintForOrder(order.id).catch((err) =>
+        console.error("enqueuePrintForOrder failed", order.id, err),
+      );
+
+      return NextResponse.json({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        checkoutUrl: `${appUrl()}/checkout/success?order=${order.id}`,
+        payOnSite: true,
+        totalCents,
+      });
+    }
+
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
 
     for (const line of pricedLines) {
@@ -231,122 +379,6 @@ export async function POST(req: Request) {
             description: `${pricedLines.length} article(s)`,
           },
         },
-      });
-    }
-
-    const order =
-      existing && existing.paymentStatus !== "PAID"
-        ? await prisma.order.update({
-            where: { id: existing.id },
-            data: {
-              userId: customer.id,
-              type: body.orderType,
-              productsSubtotalCents,
-              addonsSubtotalCents,
-              subtotalCents,
-              deliveryFeeCents,
-              discountCents,
-              totalCents,
-              customerEmail: customer.email || body.email,
-              customerPhone: body.phone || customer.phone || "",
-              customerFirstName: customer.firstName || body.firstName,
-              customerLastName: customer.lastName || body.lastName,
-              deliveryStreet: body.deliveryStreet,
-              deliveryComplement: body.deliveryComplement,
-              deliveryPostalCode: body.deliveryPostalCode,
-              deliveryCity: body.deliveryCity,
-              deliveryNotes: body.deliveryNotes,
-              notes: body.notes,
-              status: "PENDING_PAYMENT",
-              paymentStatus: "PENDING",
-            },
-          })
-        : await prisma.order.create({
-            data: {
-              orderNumber: await nextOrderNumber(),
-              idempotencyKey: body.idempotencyKey,
-              userId: customer.id,
-              restaurantId: cart.restaurantId,
-              type: body.orderType,
-              status: "PENDING_PAYMENT",
-              paymentStatus: "PENDING",
-              productsSubtotalCents,
-              addonsSubtotalCents,
-              subtotalCents,
-              deliveryFeeCents,
-              discountCents,
-              totalCents,
-              customerEmail: customer.email || body.email,
-              customerPhone: body.phone || customer.phone || "",
-              customerFirstName: customer.firstName || body.firstName,
-              customerLastName: customer.lastName || body.lastName,
-              deliveryStreet: body.deliveryStreet,
-              deliveryComplement: body.deliveryComplement,
-              deliveryPostalCode: body.deliveryPostalCode,
-              deliveryCity: body.deliveryCity,
-              deliveryNotes: body.deliveryNotes,
-              notes: body.notes,
-              items: {
-                create: pricedLines.map((line) => ({
-                  productId: line.productId,
-                  productNameSnapshot: line.productNameFr,
-                  basePriceSnapshot: line.basePriceCents,
-                  unitPriceSnapshot: line.unitPriceCents,
-                  quantity: line.quantity,
-                  lineTotalCents: line.lineTotalCents,
-                  addons: {
-                    create: line.addons.map((a) => ({
-                      addonId: a.addonId,
-                      addonNameSnapshot: a.nameFr,
-                      priceSnapshot: a.priceCents,
-                      quantity: line.quantity,
-                      lineTotalCents: a.priceCents * line.quantity,
-                    })),
-                  },
-                })),
-              },
-              payments: {
-                create: {
-                  provider: "stripe",
-                  status: "PENDING",
-                  amountCents: totalCents,
-                  currency: "EUR",
-                },
-              },
-            },
-          });
-
-    // If updating existing pending order, refresh line items
-    if (existing && existing.paymentStatus !== "PAID") {
-      await prisma.orderItemAddon.deleteMany({
-        where: { orderItem: { orderId: order.id } },
-      });
-      await prisma.orderItem.deleteMany({ where: { orderId: order.id } });
-      for (const line of pricedLines) {
-        await prisma.orderItem.create({
-          data: {
-            orderId: order.id,
-            productId: line.productId,
-            productNameSnapshot: line.productNameFr,
-            basePriceSnapshot: line.basePriceCents,
-            unitPriceSnapshot: line.unitPriceCents,
-            quantity: line.quantity,
-            lineTotalCents: line.lineTotalCents,
-            addons: {
-              create: line.addons.map((a) => ({
-                addonId: a.addonId,
-                addonNameSnapshot: a.nameFr,
-                priceSnapshot: a.priceCents,
-                quantity: line.quantity,
-                lineTotalCents: a.priceCents * line.quantity,
-              })),
-            },
-          },
-        });
-      }
-      await prisma.payment.updateMany({
-        where: { orderId: order.id },
-        data: { amountCents: totalCents, status: "PENDING" },
       });
     }
 

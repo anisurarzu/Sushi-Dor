@@ -10,6 +10,7 @@ import {
   isRestaurantOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
+import { STRIPE_PAYMENTS_ENABLED } from "@/lib/payments";
 import { formatEuro } from "@/lib/pricing";
 
 const fieldClass =
@@ -97,12 +98,18 @@ export function CheckoutForm() {
         }
         setError(
           data.error ||
-            "Le paiement n'a pas pu être effectué. Veuillez réessayer ou utiliser un autre moyen de paiement.",
+            (STRIPE_PAYMENTS_ENABLED
+              ? "Le paiement n'a pas pu être effectué. Veuillez réessayer ou utiliser un autre moyen de paiement."
+              : "La commande n'a pas pu être enregistrée. Veuillez réessayer."),
         );
         return;
       }
       if (!data.checkoutUrl) {
-        setError("Lien de paiement manquant. Rechargez la page et réessayez.");
+        setError(
+          STRIPE_PAYMENTS_ENABLED
+            ? "Lien de paiement manquant. Rechargez la page et réessayez."
+            : "Confirmation manquante. Rechargez la page et réessayez.",
+        );
         return;
       }
       window.location.href = data.checkoutUrl;
@@ -296,7 +303,9 @@ export function CheckoutForm() {
           <div className="mt-4 space-y-2 text-sm text-red-300" role="alert">
             <p>{error}</p>
             <p className="text-xs text-[#c4bbaa]">
-              Veuillez réessayer ou utiliser un autre moyen de paiement.
+              {STRIPE_PAYMENTS_ENABLED
+                ? "Veuillez réessayer ou utiliser un autre moyen de paiement."
+                : "Veuillez réessayer dans un instant."}
             </p>
           </div>
         ) : null}
@@ -306,11 +315,18 @@ export function CheckoutForm() {
           disabled={pending}
           className="btn-gold mt-6 w-full"
         >
-          {pending ? "Redirection…" : "Payer en toute sécurité"}
+          {pending
+            ? STRIPE_PAYMENTS_ENABLED
+              ? "Redirection…"
+              : "Confirmation…"
+            : STRIPE_PAYMENTS_ENABLED
+              ? "Payer en toute sécurité"
+              : "Confirmer la commande"}
         </button>
         <p className="mt-3 text-center text-xs text-[#c4bbaa]">
-          Paiement sécurisé par Stripe · Sushi D&apos;or ne stocke pas vos
-          données bancaires
+          {STRIPE_PAYMENTS_ENABLED
+            ? "Paiement sécurisé par Stripe · Sushi D'or ne stocke pas vos données bancaires"
+            : "Paiement sur place · Aucune carte bancaire requise en ligne"}
         </p>
       </aside>
     </form>
