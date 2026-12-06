@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getOrCreateCart, cartInclude } from "@/lib/cart";
 import { recalculateLine } from "@/lib/catalog";
 import {
-  isRestaurantOpen,
+  isOrderingOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
 import { PricingError } from "@/lib/pricing";
@@ -12,7 +12,7 @@ import { serializeCart } from "@/lib/cart-serialize";
 
 export async function POST(req: Request) {
   try {
-    if (!isRestaurantOpen()) {
+    if (!isOrderingOpen()) {
       return NextResponse.json(
         { error: orderingClosedMessage(), code: "ORDERING_CLOSED" },
         { status: 403 },

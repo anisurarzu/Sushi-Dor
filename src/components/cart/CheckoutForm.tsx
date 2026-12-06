@@ -7,7 +7,7 @@ import { nanoid } from "nanoid";
 import { useCart } from "@/components/cart/CartProvider";
 import { OrderTypeToggle } from "@/components/cart/OrderTypeToggle";
 import {
-  isRestaurantOpen,
+  isOrderingOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
 import { STRIPE_PAYMENTS_ENABLED } from "@/lib/payments";
@@ -25,7 +25,7 @@ export function CheckoutForm() {
   const [orderType, setLocalOrderType] = useState<"TAKEAWAY" | "DELIVERY">(
     "TAKEAWAY",
   );
-  const orderingOpen = isRestaurantOpen();
+  const orderingOpen = isOrderingOpen();
 
   if (loading) return <p className="text-mist">Chargement…</p>;
   if (!orderingOpen) {

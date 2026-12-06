@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { OrderTypeToggle } from "@/components/cart/OrderTypeToggle";
 import {
-  isRestaurantOpen,
+  isOrderingOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
 import { formatEuro } from "@/lib/pricing";
@@ -14,7 +14,7 @@ export function CartPageClient() {
   const { cart, loading, updateQty, removeItem, setOrderType } = useCart();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const orderingOpen = isRestaurantOpen();
+  const orderingOpen = isOrderingOpen();
 
   async function changeQty(cartItemId: string, quantity: number) {
     if (busyId) return;

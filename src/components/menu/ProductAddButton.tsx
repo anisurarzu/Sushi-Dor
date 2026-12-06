@@ -9,7 +9,7 @@ import {
 } from "@/components/menu/CategoryAddonSheet";
 import type { CategoryAddonOffer } from "@/lib/category-addons";
 import {
-  isRestaurantOpen,
+  isOrderingOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
 
@@ -38,7 +38,7 @@ export function ProductAddButton({
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const orderingOpen = isRestaurantOpen();
+  const orderingOpen = isOrderingOpen();
 
   const offers = categoryAddons.filter((a) => a.id !== productId);
 

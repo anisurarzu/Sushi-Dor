@@ -11,7 +11,7 @@ import {
   type CategoryAddonOffer,
 } from "@/lib/category-addons";
 import {
-  isRestaurantOpen,
+  isOrderingOpen,
   orderingClosedMessage,
 } from "@/lib/grand-opening";
 import { formatEuro } from "@/lib/pricing";
@@ -212,7 +212,7 @@ export default async function MenuSlugPage({ params, searchParams }: Props) {
   let initialQuantity = 1;
   let mode: "add" | "edit" = "add";
   let productAvailable = false;
-  const restaurantOpen = isRestaurantOpen();
+  const restaurantOpen = isOrderingOpen();
 
   if (await dbAvailable()) {
     try {
