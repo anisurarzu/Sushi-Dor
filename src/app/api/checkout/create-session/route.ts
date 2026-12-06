@@ -219,51 +219,53 @@ export async function POST(req: Request) {
       paymentStatus: paymentStatus as "UNPAID" | "PENDING",
     };
 
-    const canReuseExisting =
+    const canReuseExisting = Boolean(
       existing &&
-      existing.paymentStatus !== "PAID" &&
-      !(payOnSite && existing.status === "CONFIRMED");
+        existing.paymentStatus !== "PAID" &&
+        !(payOnSite && existing.status === "CONFIRMED"),
+    );
 
-    const order = canReuseExisting
-      ? await prisma.order.update({
-          where: { id: existing.id },
-          data: customerFields,
-        })
-      : await prisma.order.create({
-          data: {
-            orderNumber: await nextOrderNumber(),
-            idempotencyKey: body.idempotencyKey,
-            restaurantId: cart.restaurantId,
-            ...customerFields,
-            items: {
-              create: pricedLines.map((line) => ({
-                productId: line.productId,
-                productNameSnapshot: line.productNameFr,
-                basePriceSnapshot: line.basePriceCents,
-                unitPriceSnapshot: line.unitPriceCents,
-                quantity: line.quantity,
-                lineTotalCents: line.lineTotalCents,
-                addons: {
-                  create: line.addons.map((a) => ({
-                    addonId: a.addonId,
-                    addonNameSnapshot: a.nameFr,
-                    priceSnapshot: a.priceCents,
-                    quantity: line.quantity,
-                    lineTotalCents: a.priceCents * line.quantity,
-                  })),
+    const order =
+      canReuseExisting && existing
+        ? await prisma.order.update({
+            where: { id: existing.id },
+            data: customerFields,
+          })
+        : await prisma.order.create({
+            data: {
+              orderNumber: await nextOrderNumber(),
+              idempotencyKey: body.idempotencyKey,
+              restaurantId: cart.restaurantId,
+              ...customerFields,
+              items: {
+                create: pricedLines.map((line) => ({
+                  productId: line.productId,
+                  productNameSnapshot: line.productNameFr,
+                  basePriceSnapshot: line.basePriceCents,
+                  unitPriceSnapshot: line.unitPriceCents,
+                  quantity: line.quantity,
+                  lineTotalCents: line.lineTotalCents,
+                  addons: {
+                    create: line.addons.map((a) => ({
+                      addonId: a.addonId,
+                      addonNameSnapshot: a.nameFr,
+                      priceSnapshot: a.priceCents,
+                      quantity: line.quantity,
+                      lineTotalCents: a.priceCents * line.quantity,
+                    })),
+                  },
+                })),
+              },
+              payments: {
+                create: {
+                  provider: paymentProvider,
+                  status: paymentStatus,
+                  amountCents: totalCents,
+                  currency: "EUR",
                 },
-              })),
-            },
-            payments: {
-              create: {
-                provider: paymentProvider,
-                status: paymentStatus,
-                amountCents: totalCents,
-                currency: "EUR",
               },
             },
-          },
-        });
+          });
 
     // If updating existing pending order, refresh line items
     if (canReuseExisting) {
