@@ -48,7 +48,40 @@ export function UsersDeleteList({
         idsCount={users.length}
       />
       <DeleteListShell pending={bulk.pending} skeletonCols={5}>
-      <div className="overflow-x-auto border border-[#c4a35a]/20">
+      <div className="space-y-2.5 lg:hidden">
+        {users.map((u) => (
+          <div key={u.id} className="admin-mobile-card">
+            <RowCheckbox
+              checked={bulk.selected.has(u.id)}
+              onChange={() => bulk.toggle(u.id)}
+              disabled={bulk.pending}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[#f0e6c8]">
+                {u.firstName} {u.lastName}
+              </p>
+              <p className="mt-0.5 truncate text-sm text-[#c4bbaa]">{u.email}</p>
+              <p className="mt-1 text-xs text-[#a89f8e]">
+                {u.role} · {u.isActive ? "Actif" : "Inactif"}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/users/${u.id}`}
+                  className="border border-[#c4a35a]/40 px-3 py-1.5 text-xs text-[#e0c878]"
+                >
+                  Éditer
+                </Link>
+                <RowDeleteButtons
+                  id={u.id}
+                  resource="users"
+                  label={u.email}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto border border-[#c4a35a]/20 lg:block">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-[#12100e] text-[0.65rem] uppercase tracking-wider text-[#c4a35a]">
             <tr>

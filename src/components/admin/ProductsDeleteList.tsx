@@ -55,7 +55,60 @@ export function ProductsDeleteList({
         idsCount={products.length}
       />
       <DeleteListShell pending={bulk.pending} skeletonCols={7}>
-      <div className="overflow-x-auto border border-[#c4a35a]/20">
+      <div className="space-y-2.5 lg:hidden">
+        {products.map((p) => (
+          <div key={p.id} className="admin-mobile-card">
+            <RowCheckbox
+              checked={bulk.selected.has(p.id)}
+              onChange={() => bulk.toggle(p.id)}
+              disabled={bulk.pending}
+            />
+            {p.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={p.imageUrl}
+                alt={p.nameFr}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-14 w-14 shrink-0 rounded-sm object-cover border border-[#c4a35a]/30 bg-[#0c0a08]"
+              />
+            ) : (
+              <div
+                className="flex h-14 w-14 shrink-0 items-center justify-center border border-[#c4a35a]/20 bg-[#0c0a08] text-[0.55rem] uppercase tracking-wide text-[#a89f8e]"
+                aria-hidden
+              >
+                —
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <Link href={`/admin/products/${p.id}`} className="text-[#e0c878]">
+                {p.nameFr}
+              </Link>
+              <p className="mt-1 text-xs text-[#a89f8e]">
+                {p.categoryName} · {formatEuro(p.priceCents)}
+              </p>
+              <p className="mt-1 text-xs text-[#c4bbaa]">
+                {p.isAvailable ? "Disponible" : "Indispo"}
+                {p.isFeatured ? " · Featured" : ""}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/admin/products/${p.id}`}
+                  className="border border-[#c4a35a]/40 px-3 py-1.5 text-xs text-[#e0c878]"
+                >
+                  Éditer
+                </Link>
+                <RowDeleteButtons
+                  id={p.id}
+                  resource="products"
+                  label={p.nameFr}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hidden overflow-x-auto border border-[#c4a35a]/20 lg:block">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="bg-[#12100e] text-[0.65rem] uppercase tracking-[0.12em] text-[#a89f8e]">
             <tr>

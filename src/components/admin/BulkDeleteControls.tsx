@@ -121,15 +121,15 @@ export function BulkDeleteToolbar({
   idsCount: number;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border border-[#c4a35a]/25 bg-[#12100e] px-3 py-2 text-sm">
-      <label className="flex items-center gap-2.5 text-[#c4bbaa]">
+    <div className="flex flex-wrap items-center gap-2 border border-[#c4a35a]/25 bg-[#12100e] px-3 py-2.5 text-sm">
+      <label className="flex min-w-0 items-center gap-2.5 text-[#c4bbaa]">
         <AdminCheckbox
           checked={allSelected}
           onChange={toggleAll}
           disabled={idsCount === 0 || pending}
           label="Tout sélectionner"
         />
-        Tout sélectionner
+        <span className="truncate">Tout sélectionner</span>
       </label>
       <span className="text-xs text-[#a89f8e]">
         {selectedCount} sélectionné(s)
@@ -138,7 +138,7 @@ export function BulkDeleteToolbar({
         type="button"
         disabled={selectedCount === 0 || pending}
         onClick={onSoft}
-        className="border border-[#c4a35a]/40 px-2.5 py-1 text-xs text-[#e0c878] disabled:opacity-40"
+        className="border border-[#c4a35a]/40 px-3 py-2 text-xs text-[#e0c878] disabled:opacity-40 sm:py-1"
         title="Masquer de l'interface (conservé en base, status 255)"
       >
         Soft delete
@@ -147,7 +147,7 @@ export function BulkDeleteToolbar({
         type="button"
         disabled={selectedCount === 0 || pending}
         onClick={onHard}
-        className="border border-red-400/50 px-2.5 py-1 text-xs text-red-300 disabled:opacity-40"
+        className="border border-red-400/50 px-3 py-2 text-xs text-red-300 disabled:opacity-40 sm:py-1"
         title="Supprimer définitivement de la base"
       >
         Hard delete

@@ -57,7 +57,7 @@ export function OrdersDeleteList({ orders }: { orders: OrderListRow[] }) {
         {orders.map((o) => (
           <div
             key={o.id}
-            className="flex gap-3 border border-[#c4a35a]/20 bg-[#12100e] p-4"
+            className="admin-mobile-card"
           >
             <RowCheckbox
               checked={bulk.selected.has(o.id)}

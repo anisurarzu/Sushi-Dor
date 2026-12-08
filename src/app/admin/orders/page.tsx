@@ -71,7 +71,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
           <p className="text-[0.65rem] uppercase tracking-[0.2em] text-[#c4a35a]">
             Opérations
           </p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl">
+          <h1 className="admin-page-title mt-1 hidden lg:block">
             Commandes
           </h1>
         </div>

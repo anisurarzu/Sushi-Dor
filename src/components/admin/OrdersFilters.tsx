@@ -76,7 +76,7 @@ export function OrdersFilters({ q, status, payment, type }: Props) {
           if (e.key === "Enter") apply();
         }}
         placeholder="Rechercher…"
-        className="border border-[#c4a35a]/25 bg-transparent px-3 py-2.5 text-sm outline-none focus:border-[#c4a35a] lg:col-span-2"
+        className="border border-[#c4a35a]/25 bg-transparent px-3 py-3 text-sm outline-none focus:border-[#c4a35a] sm:py-2.5 lg:col-span-2"
       />
       <AdminSelect
         aria-label="Statut"
@@ -108,7 +108,7 @@ export function OrdersFilters({ q, status, payment, type }: Props) {
       <button
         type="button"
         onClick={() => apply()}
-        className="btn-gold px-3 py-2 text-[0.65rem] lg:col-span-5 lg:w-fit"
+        className="btn-gold w-full px-3 py-3 text-[0.65rem] sm:py-2 lg:col-span-5 lg:w-fit"
       >
         Filtrer
       </button>
