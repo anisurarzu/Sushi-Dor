@@ -72,7 +72,7 @@ export default async function AdminOrderDetailPage({ params }: Props) {
             Modifier la commande
           </Link>
         </div>
-        {order.paymentStatus === "PAID" ? (
+        {order.status !== "CANCELLED" && order.status !== "REFUNDED" ? (
           <div className="mt-3 max-w-xs">
             <ReprintButton
               ticket={{

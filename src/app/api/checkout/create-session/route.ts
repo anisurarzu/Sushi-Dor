@@ -305,15 +305,15 @@ export async function POST(req: Request) {
       });
     }
 
+    void enqueuePrintForOrder(order.id).catch((err) =>
+      console.error("enqueuePrintForOrder failed", order.id, err),
+    );
+
     if (payOnSite) {
       await prisma.cartItemAddon.deleteMany({
         where: { cartItem: { cartId: cart.id } },
       });
       await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
-
-      void enqueuePrintForOrder(order.id).catch((err) =>
-        console.error("enqueuePrintForOrder failed", order.id, err),
-      );
 
       return NextResponse.json({
         orderId: order.id,

@@ -319,7 +319,7 @@ const orderPrintInclude = {
 } as const;
 
 /**
- * Queue a kitchen/customer receipt when an order becomes PAID.
+ * Queue a kitchen ticket as soon as an order exists, paid or unpaid.
  * Idempotent for auto path: skips if a non-failed RECEIPT already exists.
  */
 export async function enqueuePrintForOrder(
@@ -343,12 +343,7 @@ export async function enqueuePrintForOrder(
     include: orderPrintInclude,
   });
   if (!order) return null;
-  const kitchenReady =
-    order.paymentStatus === "PAID" ||
-    ["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "COMPLETED"].includes(
-      order.status,
-    );
-  if (!kitchenReady) return null;
+  if (order.status === "CANCELLED" || order.status === "REFUNDED") return null;
 
   const eposXml = buildEposXml(order);
   const escposBase64 = buildEscPosBase64(order);

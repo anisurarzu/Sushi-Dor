@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Staff: force a new print job for a paid order. */
+/** Staff: force a new print job for an order, paid or unpaid. */
 export async function POST(_req: Request, ctx: Ctx) {
   const admin = await requireAdminApi("orders.edit");
   if (!admin) {
